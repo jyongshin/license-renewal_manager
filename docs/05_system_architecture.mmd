@@ -1,0 +1,41 @@
+%% 로컬 프로그램 시스템 구성 (청사진)
+%% 출처: Miro 보드 "로컬 프로그램 설계 청사진" 프레임
+flowchart LR
+    classDef app fill:#FFE86D,stroke:#CBB333,color:#574900
+    classDef store fill:#DDDDD8,stroke:#A8A8A0,color:#434339
+    classDef ext fill:#A0C4FB,stroke:#6A8BBF,color:#14315E
+    classDef actor fill:#B3E65F,stroke:#84AC43,color:#2F440B
+
+    admin([관리자]):::actor
+
+    subgraph pc ["관리자 PC (Windows 10, 11)"]
+        start["Windows 시작 프로그램<br/>자동 실행"]:::store
+        subgraph appbox ["갱신 관리 프로그램 (exe)"]
+            ui["화면 12개<br/>React"]:::app
+            main["메인 프로세스<br/>중복 실행 방지, 트레이 상주"]:::app
+            sch["발송 스케줄러<br/>1분 간격 확인<br/>누락분 지연 발송"]:::app
+            mail["메일 발송 모듈<br/>SMTP, EWS, 파일 출력"]:::app
+            bk["백업 모듈<br/>매일 1회, 30개 보관"]:::app
+        end
+        db[("SQLite 파일<br/>AppData 폴더")]:::store
+        cred["Windows 보호 저장소<br/>메일 계정 비밀번호"]:::store
+    end
+
+    bf[("백업 폴더<br/>NAS 또는 OneDrive")]:::store
+    ex["사내 Exchange (설치형)<br/>관리자 회사 사서함"]:::ext
+    rcv["수신 대상<br/>파트너사 또는 고객사"]:::ext
+    rep["영업담당자<br/>참조 CC, D-10 알림"]:::ext
+
+    admin --> ui
+    start --> main
+    ui --> main
+    main --> db
+    main --> sch
+    sch --> db
+    sch --> mail
+    cred -->|비밀번호 조회| mail
+    main --> bk
+    bk --> bf
+    mail -->|SMTP 또는 EWS| ex
+    ex --> rcv
+    ex --> rep

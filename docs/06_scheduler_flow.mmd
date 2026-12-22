@@ -1,0 +1,40 @@
+%% 로컬 프로그램 자동 발송 실행 흐름 (청사진)
+%% 출처: Miro 보드 "로컬 프로그램 설계 청사진" 프레임
+%% 누락분 처리 규칙은 확정 (S01, docs/01_blueprint.md 5장 참고)
+flowchart TD
+    classDef general fill:#FFE86D,stroke:#CBB333,color:#574900
+    classDef decision fill:#9CE6FF,stroke:#4FB1D3,color:#1C4657
+    classDef terminator fill:#B3E65F,stroke:#84AC43,color:#2F440B
+    classDef fail fill:#FD9AE7,stroke:#D04EB3,color:#511341
+
+    a([PC 켜짐]):::terminator
+    b["프로그램 자동 실행<br/>창을 닫아도 트레이에서 계속 실행"]:::general
+    c{{"밀린 발송 예정 건이 있나?"}}:::decision
+    d["누락분 처리<br/>회차별 가장 최근 단계만 지연 발송<br/>이전 단계는 건너뜀 기록<br/>종료일이 지났으면 관리자 알림만 생성"]:::general
+    e["관리자 알림: 지연 발송"]:::general
+    f["1분마다 발송 예정 확인"]:::general
+    g{{"예정 시각이 지났나?<br/>영업일 오전 10시"}}:::decision
+    h{{"발송 대상인가?<br/>D-15는 미확인·제외 아님<br/>D-10은 미확인"}}:::decision
+    i["취소로 기록"]:::general
+    j["발송 중으로 잠근 뒤 메일 발송"]:::general
+    k{{"발송 결과"}}:::decision
+    l["성공 기록"]:::general
+    m["실패 기록<br/>관리자 알림, Windows 알림"]:::fail
+
+    a --> b
+    b --> c
+    c -->|있음| d
+    d --> e
+    e --> f
+    c -->|없음| f
+    f --> g
+    g -->|아니오| f
+    g -->|예| h
+    h -->|아니오| i
+    i --> f
+    h -->|예| j
+    j --> k
+    k -->|성공| l
+    l --> f
+    k -->|실패| m
+    m --> f

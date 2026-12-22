@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>라이선스 갱신 계약 관리 시연</title>
+    <link rel="stylesheet" href="style.css">
+    <script defer src="presentation.js"></script>
+  </head>
+  <body class="contract-demo">
+    <main>
+      <header>
+        <h1>라이선스 갱신 계약 관리 시연</h1>
+        <p>예시 계약을 등록하고, 고객 응답을 기록한 뒤 다음 갱신 회차를 만들어 보세요.</p>
+      </header>
+      <div class="contract-columns">
+        <form id="contract-register">
+          <h2>계약 등록</h2>
+          <label>고객사<input name="customer" value="예시 고객사" maxlength="80" required></label>
+          <label>제품<input name="product" value="예시 솔루션" maxlength="80" required></label>
+          <label>대표 라이선스 계정<input name="account" value="demo-admin" maxlength="80" required></label>
+          <div class="fields">
+            <label>시작일<input name="start" type="date" value="2026-01-01" required></label>
+            <label>갱신 주기 (년)<input name="years" type="number" value="1" min="1" max="30" required></label>
+          </div>
+          <label>최초 수량<input name="quantity" type="number" value="5" min="1" max="999999" required></label>
+          <div class="actions"><button type="submit">계약 등록</button></div>
+        </form>
+        <div>
+          <section id="contract-card" aria-labelledby="term-title">
+            <h2 id="term-title">현재 회차</h2>
+            <p id="empty-term">계약을 등록하면 기간, 라이선스 수량, 응답 상태가 표시됩니다.</p>
+            <div id="term-details" hidden>
+              <p id="contract-name"></p>
+              <dl>
+                <dt>회차</dt><dd id="term-number"></dd>
+                <dt>기간</dt><dd id="term-period"></dd>
+                <dt>라이선스</dt><dd id="term-quantity"></dd>
+                <dt>응답</dt><dd id="term-response"></dd>
+              </dl>
+              <button id="add-license" class="secondary" type="button">라이선스 1개 추가</button>
+              <form id="record-response" class="inline-form">
+                <label>고객 응답
+                  <select name="response">
+                    <option value="미확인">미확인</option>
+                    <option value="갱신">갱신</option>
+                    <option value="미갱신">미갱신</option>
+                  </select>
+                </label>
+                <button class="secondary" type="submit">응답 기록</button>
+              </form>
+              <form id="renew-term" class="inline-form" hidden>
+                <label>다음 회차 수량<input name="quantity" type="number" min="1" max="999999" required></label>
+                <button type="submit">갱신 완료</button>
+              </form>
+              <button id="end-contract" type="button" class="secondary" hidden>미갱신 종료</button>
+            </div>
+          </section>
+          <section class="presentation-preview" aria-labelledby="schedule-title">
+            <h2 id="schedule-title">회차별 안내 일정</h2>
+            <p id="empty-schedule">회차의 종료일을 기준으로 자동 계산됩니다.</p>
+            <ul id="notice-list" hidden></ul>
+          </section>
+        </div>
+      </div>
+      <section class="presentation-preview" aria-labelledby="history-title">
+        <h2 id="history-title">계약 이력</h2>
+        <ol id="contract-history"><li>등록 전</li></ol>
+      </section>
+      <p id="presentation-status" role="status">예시 데이터로 진행하는 시연입니다.</p>
+    </main>
+  </body>
+</html>

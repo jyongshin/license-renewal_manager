@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>라이선스 갱신 메일 데모</title>
+    <link rel="stylesheet" href="style.css">
+    <script defer src="screen.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>라이선스 갱신 메일 데모</h1>
+        <p>Classic Outlook에 등록된 내 회사 계정에서 지정한 받는 사람에게 1분 뒤 가상 계약 메일을 자동 발송합니다.</p>
+      </header>
+      <form id="draft-form" autocomplete="off">
+        <div class="fields">
+          <label for="sender">보내는 사람
+            <input id="sender" type="email" maxlength="254" placeholder="내 회사 이메일" spellcheck="false">
+          </label>
+          <label for="recipient">받는 사람
+            <input id="recipient" type="email" required maxlength="254" placeholder="받는 사람 이메일" spellcheck="false">
+          </label>
+          <label for="notice-type">메일 유형
+            <select id="notice-type" required disabled></select>
+          </label>
+        </div>
+        <div class="account-row">
+          <button id="find-accounts" type="button" class="secondary">Outlook 계정 보기</button>
+          <select id="outlook-account" aria-label="보내는 사람으로 사용할 Outlook 계정" hidden></select>
+        </div>
+        <p id="account-status" role="status"></p>
+        <section aria-labelledby="preview-title">
+          <h2 id="preview-title">미리보기</h2>
+          <dl>
+            <dt>보내는 사람</dt><dd id="preview-sender">내 회사 이메일을 입력하세요</dd>
+            <dt>받는 사람</dt><dd id="preview-recipient">받는 사람 이메일을 입력하세요</dd>
+            <dt>예시 발송 일정</dt><dd id="preview-time"></dd>
+            <dt>제목</dt><dd id="preview-subject"></dd>
+          </dl>
+          <pre id="preview-body"></pre>
+        </section>
+        <p id="auto-status" role="status"></p>
+        <p id="countdown"></p>
+        <p id="status" role="status"></p>
+        <div class="actions">
+          <button id="open-draft" type="submit" value="draft" class="secondary" disabled>테스트 초안 열기</button>
+          <button id="cancel-auto" type="button" class="secondary" hidden>예약 취소</button>
+          <button id="schedule-auto" type="submit" value="auto" disabled>1분 뒤 자동 발송</button>
+        </div>
+      </form>
+    </main>
+  </body>
+</html>

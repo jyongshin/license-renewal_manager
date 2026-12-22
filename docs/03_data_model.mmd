@@ -1,0 +1,194 @@
+%% 계약 갱신 관리 데이터 구조 (검토 반영본) - 구현 기준 ERD
+%% 출처: Miro 보드 "계약 갱신 관리 데이터 구조 (검토 반영본)"
+%% 제약조건 (Mermaid로 표현할 수 없어 주석으로 기록)
+%%  - 직접 계약이면 recipient_party_id = end_customer_id
+%%  - to_contact_id는 recipient_party_id 소속 담당자여야 함
+%%  - 엑셀 등록은 벤더, 제품, 대표 계정, 시작일과 만료일을 함께 비교한다. 고객사명은 판정에 사용하지 않는다(P21).
+%%  - 같은 벤더, 제품, 대표 계정, 만료일에 시작일만 다른 행은 해당 회차의 추가 라이선스다.
+%%  - 만료일이 다르면 별도 계약 후보로 보고 다음 회차 연결 여부는 관리자가 확인한다.
+%%  - Holiday.holiday_date 유니크
+%%  - 계약당 '진행 중' 회차(ContractTerm)는 최대 1개
+%%  - 수신 회사당 기본 담당자는 최대 1명이며 사용 중인 담당자여야 한다.
+%%  - 벤더당 기본 영업담당자는 최대 1명이다.
+%%  - 모든 일시는 한국 시간(KST)
+erDiagram
+    classDef entity fill:#FFE86D,stroke:#CBB333,color:#574900
+    classDef core fill:#FFB575,stroke:#CA7933,color:#542700
+    classDef staff fill:#9CE6FF,stroke:#4FB1D3,color:#1C4657
+    classDef added fill:#B3E65F,stroke:#84AC43,color:#2F440B
+
+    Vendor {
+        int id PK
+        string name "벤더명"
+    }
+    Solution {
+        int id PK
+        int vendor_id FK
+        string name "솔루션명"
+    }
+    Party {
+        int id PK
+        string name "회사명"
+        string party_type "파트너사 또는 고객사"
+    }
+    Contact {
+        int id PK
+        int party_id FK
+        string name "담당자명"
+        string email "수신 메일"
+        boolean is_active "퇴사 등 사용 여부"
+        boolean is_default "엑셀 미리보기의 기본 To"
+    }
+    SalesRep {
+        int id PK
+        string name "영업담당자명"
+        string email "알림 수신 메일"
+        boolean is_active "사용 여부, 퇴사 시 담당 계약 재배정"
+    }
+    VendorSalesRep {
+        int vendor_id PK,FK
+        int sales_rep_id PK,FK
+        boolean is_default "벤더의 기본 담당 영업자"
+    }
+    Holiday {
+        int id PK
+        date holiday_date UK "휴일 날짜"
+        string name "휴일명"
+        string holiday_type "공휴일, 임시공휴일, 회사 휴일"
+    }
+    AppSetting {
+        string key PK "설정 이름"
+        string value "메일 방식, 서버 주소, 백업 폴더 등, 비밀번호 제외"
+    }
+    ImportBatch {
+        int id PK
+        string file_name "업로드 파일명"
+        int row_count "등록 행 수"
+        datetime uploaded_at "업로드 일시"
+        string status "등록 완료, 되돌림은 예약 값"
+    }
+    Contract {
+        int id PK
+        int solution_id FK
+        string representative_account "라이선스 대표 계정"
+        int recipient_party_id FK "메일 수신 대상, 직접 계약이면 최종 고객사와 같음"
+        int to_contact_id FK "수신 To 1명, 수신 대상 소속"
+        int sales_rep_id FK "참조 CC 담당 영업자, 알림 수신"
+        int end_customer_id FK "최종 고객사, 화면 표시와 직판 수신처에 사용"
+        string route_type "파트너사 경유 또는 직접 계약"
+        int renewal_years "갱신 주기 연수, 기본 1, 장기 N"
+        string status "진행 중 또는 종료"
+        string source "직접 등록 또는 엑셀 일괄 등록"
+        int import_batch_id FK "엑셀 등록 묶음, 직접 등록이면 없음"
+    }
+    ContractTerm {
+        int id PK
+        int contract_id FK
+        int term_no "회차, 1부터"
+        date start_at "회차 시작일"
+        date end_at "회차 종료일, 자동 계산, 관리자 수정 가능"
+        string status "진행 중, 갱신 완료, 미갱신 종료"
+        boolean reminder_excluded "이 회차의 D-15 리마인드 제외"
+    }
+    License {
+        int id PK
+        int term_id FK "소속 회차"
+        boolean is_additional "기간 중 추가 여부"
+        date added_at "추가 시점"
+        int quantity "수량"
+        int import_batch_id FK "엑셀로 등록한 수량의 출처"
+    }
+    MailAttempt {
+        int id PK
+        int notice_id FK
+        int attempt_no "한 발송 건당 최초 포함 최대 3회"
+        datetime started_at "시도 시작"
+        datetime finished_at "시도 종료"
+        string result "발송 중, 접수, 연결 실패, 실패"
+        string failure_reason "시도 실패 사유"
+        string internet_message_id "반송 메일과 대조하는 식별자"
+    }
+    RenewalNotice {
+        int id PK
+        int term_id FK "발송 대상 회차"
+        string notice_type "D-30 안내, D-15 리마인드, D-10 알림"
+        date scheduled_date "발송 예정일, 휴일이면 직전 영업일"
+        datetime sent_at "발송일시"
+        string sent_to "수신 To 메일, 발송 당시 값"
+        string sent_cc "참조 CC 메일, 발송 당시 값"
+        string send_status "예정, 발송 중, 성공, 실패, 취소, 건너뜀"
+        boolean is_delayed "프로그램이 꺼져 있어 늦게 보낸 건"
+        string fail_reason "반송, 퇴사 등"
+        datetime retry_at "S02 자동 재시도 예정 시각, KST"
+        string failed_to "반송 또는 거부가 확인된 받는 사람"
+        int retry_of_id FK "재발송이면 원래 발송 건"
+    }
+    ResponseLog {
+        int id PK
+        int term_id FK "응답 대상 회차"
+        string response "갱신, 미갱신, 미확인"
+        string channel "메일, 유선, 기타"
+        int relayed_by_id FK "전달한 영업담당자"
+        date agreed_start_at "협의된 갱신 시작일"
+        date agreed_end_at "협의된 갱신 종료일"
+        string not_renew_reason "미갱신 사유"
+        string memo "전달받은 내용"
+        datetime recorded_at "관리자 입력 일시"
+    }
+    RenewalRecord {
+        int id PK
+        int contract_id FK "갱신 전후 회차는 같은 계약에 속함"
+        int term_id FK "갱신된 회차"
+        int next_term_id FK "새로 만든 다음 회차"
+        datetime ordered_at "벤더 발주, 견적 확인"
+        datetime issued_at "벤더 라이선스 발급 확인"
+        datetime recorded_at "갱신 완료 등록 일시"
+    }
+    StatusHistory {
+        int id PK
+        int contract_id FK
+        int term_id FK
+        string action "갱신 완료, 종료, 되살리기"
+        string reason "종료 또는 되살리는 사유"
+        datetime acted_at "처리일시"
+    }
+    AdminAlert {
+        int id PK
+        int contract_id FK "휴일 미등록은 없음"
+        int term_id FK "휴일 미등록은 없음"
+        int notice_id FK "발송 실패면 해당 발송 건"
+        string alert_type "발송 실패, D-10, D-15 전날(직전 영업일), 휴일 미등록, 지연 발송"
+        datetime created_at "생성 일시"
+        datetime resolved_at "처리 일시, 비어 있으면 미처리"
+        string sales_share_state "D-15 사전 공유 상태"
+        int sales_share_attempts "D-15 사전 공유 시도 횟수"
+        datetime sales_share_retry_at "D-15 사전 공유 재시도 시각"
+    }
+
+    Vendor ||--o{ Solution : "제공"
+    Vendor ||--o{ VendorSalesRep : "담당자 구성"
+    SalesRep ||--o{ VendorSalesRep : "담당 벤더"
+    Solution ||--o{ Contract : "계약 대상"
+    Party ||--o{ Contract : "수신 대상"
+    Party ||--o{ Contract : "최종 고객사"
+    Party ||--o{ Contact : "담당자"
+    Contact ||--o{ Contract : "수신 To"
+    SalesRep ||--o{ Contract : "참조 CC, 알림"
+    SalesRep ||--o{ ResponseLog : "응답 전달"
+    ImportBatch |o--o{ Contract : "엑셀 등록"
+    ImportBatch |o--o{ License : "엑셀 수량 등록"
+    Contract ||--|{ ContractTerm : "갱신 회차"
+    ContractTerm ||--|{ License : "포함"
+    ContractTerm ||--o{ RenewalNotice : "발송 이력"
+    ContractTerm ||--o{ ResponseLog : "응답 기록"
+    ContractTerm ||--o| RenewalRecord : "갱신 기록"
+    RenewalNotice |o--o{ RenewalNotice : "재발송"
+    RenewalNotice ||--o{ MailAttempt : "시도 기록"
+    Contract ||--o{ StatusHistory : "상태 이력"
+    Contract |o--o{ AdminAlert : "관리자 알림"
+    RenewalNotice |o--o{ AdminAlert : "발송 실패 알림"
+
+    class Vendor,Solution,Party,Contact,License,RenewalNotice,ResponseLog,RenewalRecord,StatusHistory entity
+    class Contract core
+    class SalesRep,VendorSalesRep,Holiday,AppSetting staff
+    class ContractTerm,AdminAlert,ImportBatch,MailAttempt added
